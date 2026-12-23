@@ -26,38 +26,61 @@ SONY_DUALSHOCK_STICK_HEIGHT_MM = 23.0
 SONY_DUALSHOCK2_STICK_HEIGHT_MM = 23.0
 SONY_DS4_STICK_HEIGHT_MM = 20
 SONY_DS_EDGE_STICK_HEIGHT_MM = 20
-MOJHON_BLITZ2_STICK_HEIGHT_MM = 20.7
-MOJHON_RAINBOW_3_STICK_HEIGHT_MM = 22.5
+BEITONG_PANGU_ALPS_STICK_HEIGHT_MM = 21.5
+BEITONG_PANGU_CAPACITIVE_STICK_HEIGHT_MM = 22.0
+BEITONG_PANGU_TMR_STICK_HEIGHT_MM = 21.0
+E8BitDo_ULTIMATE2_WIRELESS_STICK_HEIGHT_MM = 19
+FLYDIGI_VADER5_STICK_HEIGHT_MM = 23.0
+FLYDIGI_APEX5_STICK_HEIGHT_MM = 21.5
+FLYDIGI_DIREWOLF4_STICK_HEIGHT_MM = 21.5
 GAMESIR_CYLONE_2_STICK_HEIGHT_MM = 23.0
 GAMESIR_G7_SE_STICK_HEIGHT_MM = 22.5
 GAMESIR_G7_PRO_STICK_HEIGHT_MM = 23.5
+GAMESIR_G7_PRO_8K_STICK_HEIGHT_MM = 22.0
 GAMESIR_NOVA2_LITE_STICK_HEIGHT_MM = 19.5
 GAMESIR_TEGENARIA_LITE_STICK_HEIGHT_MM = 22
-E8BitDo_ULTIMATE2_WIRELESS_STICK_HEIGHT_MM = 19
+GAMESIR_TARANTULA_8K_PC_STICK_HEIGHT_MM = 22.5
+GULIKIT_ES_PRO_STICK_HEIGHT_MM = 22.5
+GULIKIT_ES_MAX_STICK_HEIGHT_MM = 22.5
+GULIKIT_TT_MAX_STICK_HEIGHT_MM = 23.0
+MACHENIKE_F1_STICK_HEIGHT_MM = 25.0
+MOJHON_AETHER_STICK_HEIGHT_MM = 23.0
+MOJHON_BLITZ2_STICK_HEIGHT_MM = 20.7
+MOJHON_RAINBOW_3_STICK_HEIGHT_MM = 22.5
+MOJHON_STORM_STICK_HEIGHT_MM = 20
 NACON_REVOLUTION_X_UNLIMITED_STICK_HEIGHT_MM = 28.5
-ZUIKI_EVOTOP_STICK_HEIGHT_MM = 21
+PXN_P5_STICK_HEIGHT_MM = 21.0
 RAZER_WOLVERINE_V3_PRO_STICK_HEIGHT_MM = 22
 RAZER_WOLVERINE_V3_TE_8K_STICK_HEIGHT_MM = 22
+VOID_GENESIS_STICK_HEIGHT_MM = 21.0
 ZD_O_PLUS_STICK_HEIGHT_MM = 20
 ZD_O_PLUS_LOW_PROFILE_STICK_HEIGHT_MM = 25
 ZD_ULTIMATE_LEGEND_STICK_HEIGHT_MM = 20
-GULIKIT_ES_PRO_STICK_HEIGHT_MM = 22.5
-FLYDIGI_APEX5_STICK_HEIGHT_MM = 21.5
+ZD_ULTIMATE_LEGEND_BLACK_STICK_HEIGHT_MM = 20.5
+ZD_CLASSIC_LEGEND_STICK_HEIGHT_MM = 22
+ZUIKI_EVOTOP_STICK_HEIGHT_MM = 21
+BROOK_STARRAY_STICK_HEIGHT_MM = 23
+LEADJOY_XENO_PRO_STICK_HEIGHT_MM = 21
+LEADJOY_XENO_PLUS_STICK_HEIGHT_MM = 22 #with higher stick, no stick caps, and no freaks
+LEADJOY_SABER_PLUS_STICK_HEIGHT_MM = 21
+SWITCH_PRO_CON_STICK_HEGIHT_MM = 20
 
 # CHANGE THIS BEFORE USE
-STICK_HEIGHT_MM = GAMESIR_G7_PRO_STICK_HEIGHT_MM
+STICK_HEIGHT_MM = SONY_DS4_STICK_HEIGHT_MM
 STICK_RADIUS_MM = 11
+#STICK_RADIUS_MM = 7.575 #15.15
 
 
 MEASURE_FRAME_RATE = 100
 
 TIME_STICK_MOVEMENT_MS = 4
-DEFAULT_BEFORE_SENSE_MS = 4
+DEFAULT_BEFORE_SENSE_MS = 2
 DEFAULT_REPEAT_TIMES = 10
 DEFAULT_REPEAT_INTERVAL_MS = 1
 
-DEFAULT_NUM_STEP = 1
-STEP_DISTANCE_MM = 0.025
+DEFAULT_NUM_STEP = 4
+STEP_DISTANCE_MM = 0.01125 # 72mm/6400
+# STEP_DISTANCE_MM = 0.0028125 # 72mm/25600
 
 LINEAR_CURVE_MAX_DEGREE = 21.1596 #21.1596
 LINEAR_CURVE_MAX_DISTANCE = 7.62
@@ -75,7 +98,7 @@ def parse_args():
     parser.add_argument("-c", "--controller", help="select controller",
                     type=int, default=0)
     parser.add_argument("-p", "--com_port", help="select com port",
-                    type=int, default=0)
+                    type=int, default=1)
     parser.add_argument("-a", "--axis", help="select joystick axis",
                     default="rx")
     return parser.parse_args()
@@ -94,6 +117,7 @@ def measure_stats(joystick, stats, cur_ms, elapsed_time, motor_pos):
     pygame.time.wait(DEFAULT_BEFORE_SENSE_MS)
 
     for i in range(0, DEFAULT_REPEAT_TIMES, 1):
+        pygame.event.pump()
         sum_lx += fix_stick_val(joystick.get_axis(0))
         sum_ly += fix_stick_val(joystick.get_axis(1))
         sum_rx += fix_stick_val(joystick.get_axis(2))
@@ -140,6 +164,12 @@ def stick_move_ends(last_value, new_value):
         return True
     return False
 
+def wait_serial_read(ser):
+    ser.flush()
+    while ser.in_waiting <= 0:
+        pygame.time.delay(1)
+    c = ser.read()
+    return int(ser.readline())
 
 def measure_main_loop(joystick, joystick_axis, ser, stats, response_curve_data, stop_event, change_event, reverse = False, reverse_from = 0):
     clock = pygame.time.Clock()
@@ -163,8 +193,12 @@ def measure_main_loop(joystick, joystick_axis, ser, stats, response_curve_data, 
     elif joystick_axis == "ry":
         joystick_another_axis = "rx"
 
+    ser.reset_input_buffer()
+    ser.reset_output_buffer()
+
     print(f'measure start from {move_count}, reverse mode: {reverse}.')
-    ser.write(f"{move_count * DEFAULT_NUM_STEP}\n".encode())
+    ser.write(f"S{move_count * DEFAULT_NUM_STEP}\n".encode())
+    wait_serial_read(ser)
 
     with tqdm(total=2.0, ncols=76, bar_format='{l_bar}{bar} | {postfix[0]}', dynamic_ncols=False, postfix=[0]) as pbar:
         start_time = time.perf_counter()
@@ -193,7 +227,8 @@ def measure_main_loop(joystick, joystick_axis, ser, stats, response_curve_data, 
             else:
                 move_count += 1
 
-            ser.write(f"{move_count * DEFAULT_NUM_STEP}\n".encode())
+            ser.write(f"S{move_count * DEFAULT_NUM_STEP}\n".encode())
+            wait_serial_read(ser)
 
             pygame.time.wait(TIME_STICK_MOVEMENT_MS)
 
@@ -202,7 +237,7 @@ def measure_main_loop(joystick, joystick_axis, ser, stats, response_curve_data, 
             current_time = time.perf_counter()
             elapsed_time = (current_time - start_time) * 1000
 
-            result = measure_stats(joystick, stats, cur_ms, elapsed_time, move_count * STEP_DISTANCE_MM)
+            result = measure_stats(joystick, stats, cur_ms, elapsed_time, move_count * STEP_DISTANCE_MM * DEFAULT_NUM_STEP)
 
             # Check stats if it moves or not
             new_value = result[joystick_axis]
@@ -248,7 +283,7 @@ def measure_main_loop(joystick, joystick_axis, ser, stats, response_curve_data, 
     
     movement_stats = stats[joystick_axis][abs(reverse_from - move_start_count): abs(reverse_from - move_end_count)]
 
-    calc_response_curve(movement_stats, direction, min_value, max_value, abs(move_end_count - move_start_count) * STEP_DISTANCE_MM, joystick_axis, response_curve_data, reverse)
+    calc_response_curve(movement_stats, direction, min_value, max_value, abs(move_end_count - move_start_count) * STEP_DISTANCE_MM * DEFAULT_NUM_STEP, joystick_axis, response_curve_data, reverse)
     save_response_curve(response_curve_data)
 
     return move_end_count
@@ -272,11 +307,11 @@ def calc_response_curve(movement_stats, direction, min, max, distance, joystick_
                 most_minimum_plus_center_idx = idx
 
         steps_between = most_minimum_minus_center_idx - most_minimum_plus_center_idx
-        distance_between = steps_between * STEP_DISTANCE_MM
+        distance_between = steps_between * STEP_DISTANCE_MM * DEFAULT_NUM_STEP
 
         center_distance_from_plus = (- distance_between * most_minimum_plus_center / (most_minimum_plus_center - most_minimum_minus_center))
 
-        center_distance = most_minimum_plus_center_idx * STEP_DISTANCE_MM - center_distance_from_plus
+        center_distance = most_minimum_plus_center_idx * STEP_DISTANCE_MM * DEFAULT_NUM_STEP - center_distance_from_plus
 
         #print(f'len: {len(movement_stats)}, min minus: {most_minimum_minus_center}({most_minimum_minus_center_idx}), plus: {most_minimum_plus_center}({most_minimum_plus_center_idx}), center_distance_from_plus: {center_distance_from_plus}, center_distance: {center_distance}')
 
@@ -316,6 +351,8 @@ def calc_response_curve(movement_stats, direction, min, max, distance, joystick_
                 degree = calc_right_to_center_degree()
             else:       #center to left \ <- |
                 degree = calc_left_to_center_degree()
+            # Flip the sign after passing the center, same as calc_distance_from_neutral_center_axis
+            degree = - degree
         
         if direction > 0:
             degree = - degree
@@ -347,7 +384,7 @@ def calc_response_curve(movement_stats, direction, min, max, distance, joystick_
 
     for idx, val in enumerate(movement_stats):
         step = idx
-        step_distance = step * STEP_DISTANCE_MM
+        step_distance = step * STEP_DISTANCE_MM * DEFAULT_NUM_STEP
 
         mm_from_zero = step_distance - distance_to_center
         
@@ -575,7 +612,8 @@ def start_main_loop(screen, joystick, joystick_axis, ser, stop_event, change_eve
         measure_main_loop(joystick, joystick_axis, ser, reverse_stats, reverse_response_curve_data, stop_event, change_event, True, move_end_count)
 
     # Resetting Motor Position
-    ser.write("0\n".encode())
+    ser.write("S0\n".encode())
+    wait_serial_read(ser)
 
 
     input("Press Enter to finish.")
