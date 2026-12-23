@@ -1,7 +1,7 @@
 // version 0.0.1
 
-const int STEP = 0.025; //mm; just for information
-const int STEP_DELAY = 500; //microseconds
+const int STEP = 0.0125; //mm; just for information
+const int STEP_DELAY = 1995; //microseconds
 
 const int STEP_PIN = 2;
 const int DIRECTION_PIN = 5;
@@ -47,9 +47,9 @@ void loop() {
 
         for (long i = 0; i < diff; i++) {
             if (target_pos < current_pos) {
-                digitalWrite(DIRECTION_PIN, LOW);
-            } else if (target_pos > current_pos) {
                 digitalWrite(DIRECTION_PIN, HIGH);
+            } else if (target_pos > current_pos) {
+                digitalWrite(DIRECTION_PIN, LOW);
             }
             slide();
         }
