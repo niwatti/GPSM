@@ -1,6 +1,6 @@
 // version 0.0.1
 
-const int STEP = 0.0125; //mm; just for information
+const float STEP = 0.01125; //mm (72mm/6400); just for information, same as STEP_DISTANCE_MM in gamepad_measure.py
 const int STEP_DELAY = 1995; //microseconds
 
 const int STEP_PIN = 2;
@@ -31,8 +31,9 @@ void loop() {
         long target_pos;
 
         String line = Serial.readStringUntil('\n');
-        if (line.length() > 0) {
-            target_pos = line.toInt();
+        // Command format: "S<target position in steps>"
+        if (line.length() > 1 && line.charAt(0) == 'S') {
+            target_pos = line.substring(1).toInt();
         } else {
             return;
         }
@@ -55,5 +56,9 @@ void loop() {
         }
 
         current_pos = target_pos;
+
+        // Reply "S<current position in steps>" after the movement is finished
+        Serial.print('S');
+        Serial.println(current_pos);
     }
 }
